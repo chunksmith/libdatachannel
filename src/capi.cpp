@@ -95,6 +95,12 @@ Configuration convertConfiguration(const rtcConfiguration *config) {
 	if (config->maxMessageSize)
 		c.maxMessageSize = size_t(config->maxMessageSize);
 
+	if (config->manualDataChannelDscp) {
+		if (config->dataChannelDscp < 0 || config->dataChannelDscp > 63)
+			throw std::invalid_argument("Data Channel DSCP must be between 0 and 63");
+		c.dataChannelDscp = static_cast<unsigned int>(config->dataChannelDscp);
+	}
+
 	return c;
 }
 
@@ -1060,7 +1066,9 @@ int rtcGetSctpStats(int pc, rtcSctpStats *stats) {
 
 		*stats = {int(value->rtt.count()),  int(value->rto.count()), value->congestionWindow,
 		          value->peerReceiveWindow, value->unackedChunks,    value->pendingChunks,
-		          value->dataTimeouts};
+		          value->dataTimeouts,      value->sendQueueBytes,   value->sendBufferSize,
+		          value->receiveQueueBytes, value->fastRetransmits, value->retransmittedChunks,
+		          value->gapSacks,          value->duplicateTsnsReceived};
 		return RTC_ERR_SUCCESS;
 	});
 }
@@ -2298,6 +2306,9 @@ int rtcSetSctpSettings(const rtcSctpSettings *settings) {
 
 		if (settings->heartbeatIntervalMs > 0)
 			s.heartbeatInterval = milliseconds(settings->heartbeatIntervalMs);
+
+		if (settings->cwndBasedMaxBurst != 0)
+			s.cwndBasedMaxBurst = settings->cwndBasedMaxBurst > 0;
 
 		SetSctpSettings(std::move(s));
 		return RTC_ERR_SUCCESS;

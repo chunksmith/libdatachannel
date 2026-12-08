@@ -222,6 +222,8 @@ typedef struct {
 	int mtu;                 // <= 0 means automatic
 	int maxMessageSize;      // <= 0 means default
 	bool disableFingerprintVerification;
+	bool manualDataChannelDscp;
+	int dataChannelDscp; // 0-63, ignored if manualDataChannelDscp is false (default AF11, DSCP 10)
 	bool iceUdpMuxDirect; // libjuice only, skip a pending listener's admission
 } rtcConfiguration;
 
@@ -405,6 +407,13 @@ typedef struct {
 	unsigned int unackedChunks;     // DATA chunks sent and not acknowledged yet
 	unsigned int pendingChunks;     // Received chunks waiting for reassembly or ordering
 	unsigned int dataTimeouts;      // Retransmission timer expiries since the association started
+	unsigned int sendQueueBytes;    // Accepted for sending and not acknowledged yet, sent or not
+	unsigned int sendBufferSize;    // Bytes the send queue may hold before sending would block
+	unsigned int receiveQueueBytes; // Received bytes waiting for reassembly or ordering
+	unsigned int fastRetransmits;   // Packets sent by fast retransmit, after gap reports
+	unsigned int retransmittedChunks; // DATA chunks sent again, by fast retransmit or timeout
+	unsigned int gapSacks;          // SACKs received that reported gaps
+	unsigned int duplicateTsnsReceived; // DATA chunks received that had arrived already
 } rtcSctpStats;
 
 // State of the SCTP association, RTC_ERR_NOT_AVAIL until it is connected
@@ -733,6 +742,9 @@ typedef struct {
 	int initialRetransmitTimeoutMs; // in milliseconds, <= 0 means optimized default
 	int maxRetransmitAttempts;      // number of retransmissions, <= 0 means optimized default
 	int heartbeatIntervalMs;        // in milliseconds, <= 0 means optimized default
+	// Whether max burst shrinks cwnd to what is in flight plus maxBurst MTUs whenever the sender has
+	// less in flight than cwnd allows, rather than only limiting each burst: > 0 yes, < 0 no, 0 default (yes)
+	int cwndBasedMaxBurst;
 } rtcSctpSettings;
 
 // Note: SCTP settings apply to newly-created PeerConnections only

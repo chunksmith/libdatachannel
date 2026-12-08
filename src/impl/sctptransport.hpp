@@ -102,6 +102,7 @@ private:
 	void processNotification(const union sctp_notification *notify, size_t len);
 
 	const size_t mMaxMessageSize;
+	const unsigned int mDscp;
 	const Ports mPorts;
 	struct socket *mSock;
 	std::optional<uint16_t> mNegotiatedStreamsCount;
@@ -115,7 +116,7 @@ private:
 	Queue<message_ptr> mSendQueue;
 	bool mSendShutdown = false;
 	std::map<uint16_t, size_t> mBufferedAmount;
-	amount_callback mBufferedAmountCallback;
+	synchronized_callback<uint16_t, size_t> mBufferedAmountCallback;
 
 	std::mutex mWriteMutex;
 	std::condition_variable mWrittenCondition;
